@@ -15,7 +15,7 @@ chances = 0
 drowsy = 0
 siren = 0
 endfps = 0
-startfps = 0
+startfps = time.time()
 
 def training():
     a = pd.read_csv("blinkFatigue.csv")
@@ -33,12 +33,16 @@ def eye_aspect_ratio(eye):
     A = Euclidean_Distance(eye[1], eye[5])
     B = Euclidean_Distance(eye[2], eye[4])
     C = Euclidean_Distance(eye[0], eye[3])
+    if C == 0:
+        return 0.0
     ear = (A + B) / (2.0 * C)
     return ear
 
 def mouth_aspect_ratio(mouth):
     A = Euclidean_Distance(mouth[0], mouth[6])
     B = Euclidean_Distance(mouth[3], mouth[9])
+    if B == 0:
+        return 0.0
     ear = A / B
     return ear
 
@@ -69,12 +73,16 @@ flag = 0
 flag1 = 0
 count = 0
 start = time.time()
+yawn_start = time.time()
 clf = training()
 
 while True:
     siren = 0
     ret, frame = cap.read()
     count += 1
+    if not ret or frame is None:
+        print("Failed to read frame from camera; stopping.")
+        break
     # frame = imutils.resize(frame, width=450)
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     subjects = detect(gray, 0)
@@ -175,7 +183,7 @@ while True:
     cv2.putText(frame, "FPS:- " + str(fps), (10, 30),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 1)
 
-    if time.time() - start > 60:
+    if time.time() - yawn_start > 60:
         print('Yawns ', yawn)
         print('BPM : ', blink)
         if yawn > 1 or (3 < blink < 6):
@@ -186,6 +194,7 @@ while True:
         yawn = 0
         blink = 0
         start = time.time()
+        yawn_start = time.time()
 
     startfps = time.time()
     cv2.imshow("Frame", frame)
